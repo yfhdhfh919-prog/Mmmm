@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roma Shop - الأدمن</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+            padding-top: 50px;
+        }
+
+        .header {
+            background: rgba(255,255,255,0.1);
+            padding: 20px;
+            border-radius: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .login-container, .admin-container {
+            background: rgba(255,255,255,0.05);
+            padding: 25px;
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .input {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 15px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 12px;
+            color: white;
+            font-size: 16px;
+        }
+
+        .input::placeholder {
+            color: rgba(255,255,255,0.5);
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #8a2be2, #ff6b8b);
+            color: white;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            width: 100%;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-logout {
+            background: linear-gradient(45deg, #ff8066, #ff6b8b);
+            margin-top: 15px;
+        }
+
+        .order-card {
+            background: rgba(255,255,255,0.08);
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 15px;
+            border: 1px solid rgba(255,255,255,0.15);
+        }
+
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .status-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .status-pending {
+            background: rgba(255, 199, 95, 0.2);
+            color: #ffc75f;
+            border: 1px solid rgba(255, 199, 95, 0.3);
+        }
+
+        .status-completed {
+            background: rgba(0, 201, 167, 0.2);
+            color: #00c9a7;
+            border: 1px solid rgba(0, 201, 167, 0.3);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: rgba(255,255,255,0.7);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>👑 Roma Shop - الأدمن</h1>
+        <p>إدارة طلبات المتابعين - نظام أونلاين</p>
+    </div>
+
+    <!-- شاشة تسجيل الدخول -->
+    <div id="loginScreen">
+        <div class="login-container">
+            <h2 style="text-align: center; margin-bottom: 20px;">تسجيل دخول الأدمن</h2>
+            
+            <input type="email" id="adminEmail" class="input" placeholder="البريد الإلكتروني" value="mz1041569@gmail.com">
+            <input type="password" id="adminPassword" class="input" placeholder="كلمة المرور" value="M20071224m">
+            
+            <button class="btn" onclick="loginAdmin()">🚀 تسجيل الدخول</button>
+        </div>
+    </div>
+
+    <!-- شاشة الأدمن -->
+    <div id="adminScreen" class="hidden">
+        <div class="admin-container">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2>📋 إدارة الطلبات</h2>
+                <button class="btn btn-logout" onclick="logoutAdmin()" style="width: auto; padding: 10px 20px;">🚪 تسجيل خروج</button>
+            </div>
+
+            <div style="background: rgba(0,212,255,0.1); padding: 15px; border-radius: 10px; margin-bottom: 20px; text-align: center;">
+                <p>🟢 <strong>النظام أونلاين</strong> - متصل بقاعدة البيانات</p>
+                <p id="ordersCount" style="margin-top: 5px;">جاري تحميل الطلبات...</p>
+            </div>
+
+            <div id="ordersList" class="loading">
+                ⏳ جاري تحميل الطلبات...
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+    <script>
+        // Firebase Configuration - نفس config الموقع
+        const firebaseConfig = {
+            apiKey: "AIzaSyA-Pi_g3EUeSgOeVii_OqodpDguMMyPknY",
+            authDomain: "romalshop.firebaseapp.com",
+            projectId: "romalshop",
+            storageBucket: "romalshop.firebasestorage.app",
+            messagingSenderId: "830369715807",
+            appId: "1:830369715807:web:fbfde9ded9daac6eb46dea"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        let unsubscribe = null;
+
+        function loginAdmin() {
+            const email = document.getElementById('adminEmail').value;
+            const password = document.getElementById('adminPassword').value;
+            
+            if (email === 'mz1041569@gmail.com' && password === 'M20071224m') {
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('adminScreen').classList.remove('hidden');
+                startRealTimeListener();
+            } else {
+                alert('❌ البريد الإلكتروني أو كلمة المرور غير صحيحة');
+            }
+        }
+
+        function logoutAdmin() {
+            if (unsubscribe) {
+                unsubscribe();
+            }
+            document.getElementById('adminScreen').classList.add('hidden');
+            document.getElementById('loginScreen').classList.remove('hidden');
+        }
+
+        function startRealTimeListener() {
+            const ordersList = document.getElementById('ordersList');
+            ordersList.innerHTML = '<div class="loading">⏳ جاري تحميل الطلبات...</div>';
+
+            // Real-time listener
+            unsubscribe = db.collection('orders')
+                .orderBy('timestamp', 'desc')
+                .onSnapshot((snapshot) => {
+                    const ordersCount = document.getElementById('ordersCount');
+                    const totalOrders = snapshot.size;
+                    const pendingOrders = snapshot.docs.filter(doc => doc.data().status === 'قيد المراجعة').length;
+                    
+                    ordersCount.textContent = `إجمالي الطلبات: ${totalOrders} | قيد المراجعة: ${pendingOrders}`;
+
+                    if (snapshot.empty) {
+                        ordersList.innerHTML = `
+                            <div style="text-align: center; padding: 40px; color: rgba(255,255,255,0.5);">
+                                <div style="font-size: 50px; margin-bottom: 20px;">📭</div>
+                                <h3>لا توجد طلبات حالياً</h3>
+                                <p>سيظهر هنا أي طلب جديد تلقائياً</p>
+                            </div>
+                        `;
+                        return;
+                    }
+
+                    let ordersHTML = '';
+                    snapshot.forEach(doc => {
+                        const order = doc.data();
+                        const statusClass = order.status === 'تم الإرسال' ? 'status-completed' : 'status-pending';
+                        const statusIcon = order.status === 'تم الإرسال' ? '✅' : '⏳';
+                        
+                        ordersHTML += `
+                            <div class="order-card">
+                                <div class="order-header">
+                                    <div>
+                                        <strong>🆔 طلب #${doc.id.slice(-6)}</strong>
+                                        <p>📦 ${order.package.amount} متابع - ${order.package.price} جنيه</p>
+                                    </div>
+                                    <div class="status-badge ${statusClass}">
+                                        ${statusIcon} ${order.status}
+                                    </div>
+                                </div>
+                                
+                                <p>👤 <strong>اسم المستخدم:</strong> @${order.username}</p>
+                                <p>📞 <strong>رقم الهاتف:</strong> ${order.phone}</p>
+                                <p>📅 <strong>تاريخ الطلب:</strong> ${order.date}</p>
+                                
+                                ${order.completedAt ? 
+                                    `<p>🕒 <strong>تم الإرسال:</strong> ${new Date(order.completedAt.toDate()).toLocaleString('ar-EG')}</p>` : 
+                                    ''
+                                }
+
+                                <div style="margin-top: 15px; display: flex; gap: 10px; justify-content: flex-end;">
+                                    ${order.status === 'قيد المراجعة' ? 
+                                        `<button onclick="confirmOrder('${doc.id}')" style="background: #00c9a7; color: white; border: none; padding: 10px 15px; border-radius: 8px; font-weight: bold; cursor: pointer;">
+                                            ✅ تأكيد الإرسال
+                                        </button>` : 
+                                        ''
+                                    }
+                                    <button onclick="deleteOrder('${doc.id}')" style="background: #ff8066; color: white; border: none; padding: 10px 15px; border-radius: 8px; font-weight: bold; cursor: pointer;">
+                                        🗑️ حذف الطلب
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    ordersList.innerHTML = ordersHTML;
+                }, (error) => {
+                    ordersList.innerHTML = `
+                        <div style="text-align: center; padding: 20px; color: #ff8066;">
+                            <div style="font-size: 40px; margin-bottom: 10px;">❌</div>
+                            <h3>خطأ في الاتصال</h3>
+                            <p>تأكد من اتصال الإنترنت وحاول مرة أخرى</p>
+                            <button onclick="startRealTimeListener()" style="background: #8a2be2; color: white; border: none; padding: 10px 20px; border-radius: 8px; margin-top: 10px; cursor: pointer;">
+                                🔄 إعادة المحاولة
+                            </button>
+                        </div>
+                    `;
+                });
+        }
+
+        function confirmOrder(orderId) {
+            if (!confirm('✅ هل تريد تأكيد إرسال هذا الطلب؟')) return;
+            
+            db.collection('orders').doc(orderId).update({
+                status: 'تم الإرسال',
+                completedAt: firebase.firestore.FieldValue.serverTimestamp()
+            })
+            .then(() => {
+                console.log('تم تأكيد الطلب بنجاح');
+            })
+            .catch((error) => {
+                alert('❌ حدث خطأ أثناء تأكيد الطلب');
+                console.error('Error confirming order:', error);
+            });
+        }
+
+        function deleteOrder(orderId) {
+            if (!confirm('🗑️ هل أنت متأكد من حذف هذا الطلب؟')) return;
+            
+            db.collection('orders').doc(orderId).delete()
+            .then(() => {
+                console.log('تم حذف الطلب بنجاح');
+            })
+            .catch((error) => {
+                alert('❌ حدث خطأ أثناء حذف الطلب');
+                console.error('Error deleting order:', error);
+            });
+        }
+
+        // تحميل تلقائي عند فتح الصفحة
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Roma Shop Admin App Loaded');
+        });
+    </script>
+</body>
+</html>
